@@ -535,20 +535,21 @@ public static class NPRShaderAdd
     public static IEnumerable<CodeInstruction> ChangeNPRSMaterialTranspiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         CodeMatcher codeMatcher = new CodeMatcher(instructions, generator);
-        Label label;
+        // Label label;
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Brtrue))
             .InsertAndAdvance(codeMatcher.Instruction)
             .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_3))
             .InsertAndAdvance(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(NPRShaderAdd), nameof(IsSSMaterial))));
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Newobj))
             .RemoveInstruction();
-        codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Blt))
-            .Advance(5)
-            .CreateLabel(out label)
-            .Advance(-4)
-            .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_1))
-            .InsertAndAdvance(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(NPRShaderAdd), nameof(IsInfinityColorSlot))))
-            .InsertAndAdvance(new CodeInstruction(OpCodes.Brtrue, label));
+        // skip DestroyImmediate when IsInfinityColorSlot 
+        // codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Blt))
+        //     .Advance(5)
+        //     .CreateLabel(out label)
+        //     .Advance(-4)
+        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_1))
+        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(NPRShaderAdd), nameof(IsInfinityColorSlot))))
+        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Brtrue, label));
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Callvirt, AccessTools.PropertySetter(typeof(UnityEngine.Object), "name")))
             .RemoveInstructionsWithOffsets(1, 18);
         return codeMatcher.InstructionEnumeration();
