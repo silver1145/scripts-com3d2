@@ -535,7 +535,9 @@ public static class NPRShaderAdd
     public static IEnumerable<CodeInstruction> ChangeNPRSMaterialTranspiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         CodeMatcher codeMatcher = new CodeMatcher(instructions, generator);
-        // Label label;
+        Label label;
+        var rendererLoad = codeMatcher.InstructionEnumeration()
+            .First(ci => ci.opcode == OpCodes.Ldloc_S && ci.operand is LocalBuilder lb && lb.LocalType == typeof(SkinnedMeshRenderer));
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Brtrue))
             .InsertAndAdvance(codeMatcher.Instruction)
             .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_3))
@@ -543,15 +545,20 @@ public static class NPRShaderAdd
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Newobj))
             .RemoveInstruction();
         // skip DestroyImmediate when IsInfinityColorSlot 
-        // codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Blt))
-        //     .Advance(5)
-        //     .CreateLabel(out label)
-        //     .Advance(-4)
-        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_1))
-        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(NPRShaderAdd), nameof(IsInfinityColorSlot))))
-        //     .InsertAndAdvance(new CodeInstruction(OpCodes.Brtrue, label));
+         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Blt))
+             .Advance(5)
+             .CreateLabel(out label)
+             .Advance(-4)
+             .InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_1))
+             .InsertAndAdvance(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(NPRShaderAdd), nameof(IsInfinityColorSlot))))
+             .InsertAndAdvance(new CodeInstruction(OpCodes.Brtrue, label));
         codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Callvirt, AccessTools.PropertySetter(typeof(UnityEngine.Object), "name")))
             .RemoveInstructionsWithOffsets(1, 18);
+        codeMatcher.MatchForward(false, new CodeMatch(OpCodes.Callvirt, AccessTools.Method(typeof(MaterialMgr), "Init")))
+            .Advance(-1)
+            .SetInstruction(new CodeInstruction(rendererLoad))
+            .Advance(1)
+            .Insert(new CodeInstruction(OpCodes.Callvirt, AccessTools.PropertyGetter(typeof(Renderer), "materials")));
         return codeMatcher.InstructionEnumeration();
     }
 
